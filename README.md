@@ -1,151 +1,94 @@
-# Domain Spider 🕷️
 
-一个自动监控加密货币项目域名可用性的智能工具，帮助发现有价值的域名注册机会。
+# Domain Spider 🕷️ (Cloudflare Workers Edition)
+
+一个运行在 Cloudflare Workers 上的自动监控加密货币项目域名可用性的智能工具。
 
 ## 🚀 功能特性
 
-- **智能监控**: 自动从 CoinMarketCap 和 RootData 获取热门加密货币项目信息
-- **域名检查**: 实时检查项目相关的 `.io` 和 `.com` 域名是否可注册
-- **即时通知**: 通过 Telegram 机器人发送可用域名发现通知
-- **定时运行**: 可配置的检查间隔，持续监控域名状态
-- **云端部署**: 支持 Railway、Heroku 等云平台一键部署
-
-## 📊 数据源
-
-- **CoinMarketCap**: 获取最受关注和趋势项目列表
-- **RootData**: 获取详细的项目信息和网站数据
-- **Domainr API**: 查询域名注册状态
+- **Serverless 架构**: 部署在 Cloudflare Workers 上，零维护成本，高可用
+- **智能批处理**: 利用 Cron Triggers 分批执行检查，规避 Workers 运行时限制
+- **实时监控**: 自动从 RootData 获取项目信息
+- **域名检查**: 检查项目相关的 `.io` 和 `.com` 域名注册状态
+- **Telegram 通知**: 发现机会或异常时即时推送通知
 
 ## 🛠️ 技术栈
 
-- **Node.js**: 运行环境
-- **Cheerio**: HTML 解析和 DOM 操作
-- **node-fetch**: HTTP 请求处理
-- **Selenium WebDriver**: 浏览器自动化支持（可选）
+- **Cloudflare Workers**: 运行环境
+- **Cheerio**: HTML 解析
+- **KV Storage**: (可选) 缓存域名状态，减少 API 调用
+- **Wrangler**: 开发与部署工具
 
 ## ⚡ 快速开始
 
-### 1. 克隆项目
-```bash
-git clone https://github.com/dsy86/domain_spider.git
-cd domain_spider
-```
+### 1. 准备工作
+- Cloudflare 账号
+- Telegram Bot Token & Chat ID
+- RapidAPI Key (用于 Domainr API)
 
-### 2. 安装依赖
+### 2. 本地开发
 ```bash
+# 安装依赖
 npm install
-```
 
-### 3. 配置环境变量
-复制 `.env.example` 为 `.env` 并填入配置：
-```bash
-cp .env.example .env
-```
+# 配置环境变量 (在本地创建 .dev.vars)
+cp .dev.vars.example .dev.vars
+# 编辑 .dev.vars 填入你的密钥
 
-编辑 `.env` 文件：
-```env
-TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
-TELEGRAM_CHAT_ID=your_chat_id_here
-RAPIDAPI_KEY=your_rapidapi_key_here
-CHECK_INTERVAL_HOURS=6
-```
-
-### 4. 运行应用
-```bash
-# 开发环境
+# 启动本地开发服务器
 npm run dev
-
-# 生产环境
-npm start
+# 或 npx wrangler dev
 ```
 
-## 🔧 环境变量配置
-
-| 变量名 | 说明 | 必需 | 获取方式 |
-|--------|------|------|----------|
-| `TELEGRAM_BOT_TOKEN` | Telegram 机器人 Token | ✓ | 从 [@BotFather](https://t.me/botfather) 创建机器人获取 |
-| `TELEGRAM_CHAT_ID` | 接收通知的聊天 ID | ✓ | 向机器人发送消息后访问 `https://api.telegram.org/bot<token>/getUpdates` |
-| `RAPIDAPI_KEY` | Domainr API 密钥 | ✓ | 在 [RapidAPI](https://rapidapi.com/domainr/api/domainr/) 订阅获取 |
-| `CHECK_INTERVAL_HOURS` | 检查间隔（小时） | ✗ | 默认 6 小时 |
-
-## 🎯 使用场景
-
-- **域名投资**: 发现热门加密货币项目的潜在域名机会
-- **品牌保护**: 监控竞争对手或相关项目的域名状态
-- **市场研究**: 分析加密货币行业的项目趋势和发展
-
-## 📱 通知示例
-
-当发现可用域名时，你会收到类似这样的 Telegram 通知：
-
-```
-Project Name: ExampleCoin
-Website: https://example-coin.com
-Most Viewed Rank: 15
-Trending Rank: 8
-Watch List Rank: 12
-example-coin.io → available
+### 3. 本地测试触发
+Worker 默认通过 Cron 触发，但在开发模式下可以通过 HTTP 请求手动触发：
+```bash
+# 触发批次 0 (Minute 0)
+curl http://localhost:8787/trigger?batch=0
 ```
 
-## 🌐 部署到云平台
+## 🌐 部署
 
-### Railway 部署
-1. Fork 这个仓库
-2. 在 [Railway](https://railway.app/) 创建新项目
-3. 连接你的 GitHub 仓库
-4. 配置环境变量
-5. 自动部署
+### 1. 配置 Wrangler
+使用 `wrangler login` 登录你的 Cloudflare 账号。
 
-详细部署指南请查看 [DEPLOYMENT.md](./DEPLOYMENT.md)
+### 2. 设置生产环境变量
+不要将密钥提交到代码库。使用 `wrangler secret put` 设置：
 
-### 其他平台
-- Heroku
-- DigitalOcean App Platform
-- Google Cloud Run
-- AWS Lambda
-
-## 📈 运行流程
-
-```
-1. 获取项目列表 → 2. 提取域名信息 → 3. 检查域名状态 → 4. 发送通知 → 5. 等待下次检查
-     ↓                    ↓                    ↓                  ↓              ↑
-CoinMarketCap/       解析网站URL          Domainr API        Telegram Bot        定时循环
-RootData            正则表达式匹配        状态查询           消息推送           (可配置间隔)
+```bash
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+npx wrangler secret put TELEGRAM_CHAT_ID
+npx wrangler secret put RAPIDAPI_KEY
 ```
 
-## 🔍 监控内容
+### 3. 发布
+```bash
+npm run deploy
+# 或 npx wrangler deploy
+```
 
-- **项目排名**: Most Viewed Rank, Trending Rank, Watch List Rank
-- **域名状态**: available, active, unknown
-- **特殊关注**: `.ai`, `.fi` 等热门后缀的项目
+## ⚙️ 运行机制
 
-## ⚠️ 注意事项
+由于 Cloudflare Workers 对 CPU 时间和执行时长有限制，本项目采用 **Cron Trigger 分批执行** 策略：
 
-- 请遵守各平台的 API 使用条款
-- 合理设置检查间隔，避免过度请求
-- 保护好你的 API 密钥，不要提交到公开仓库
-- 域名注册需要及时行动，热门域名可能很快被抢注
+- **Cron 调度**: `* * * * *` (每分钟触发，但在代码中限制)
+- **批次逻辑**: 
+    - 分钟 0 -> 执行批次 0 (项目 1-10)
+    - 分钟 1 -> 执行批次 1 (项目 11-20)
+    - 分钟 2 -> 执行批次 2 (项目 21-30)
+- **默认配置**: `wrangler.toml` 中默认配置了每 6 小时触发一次 (`0,1,2 */6 * * *`)。
+
+## 🔧 环境变量说明
+
+| 变量名 | 说明 | 必需 |
+|--------|------|------|
+| `TELEGRAM_BOT_TOKEN` | Telegram Bot Token | ✓ |
+| `TELEGRAM_CHAT_ID` | 接收通知的 Chat ID | ✓ |
+| `RAPIDAPI_KEY` | Domainr API Key (RapidAPI) | ✓ |
 
 ## 🤝 贡献
 
-欢迎提交 Issue 和 Pull Request！
+欢迎提交 PR 改进代码或增加新功能。
 
 ## 📄 许可证
 
 ISC License
-
-## 🆘 问题排查
-
-### 常见问题
-1. **未收到通知**: 检查 Bot Token 和 Chat ID 是否正确
-2. **API 请求失败**: 确认 RapidAPI 密钥有效且配额充足
-3. **应用崩溃**: 查看日志确认环境变量配置正确
-
-### 获取帮助
-- 查看 [Issues](https://github.com/dsy86/domain_spider/issues)
-- 阅读 [部署文档](./DEPLOYMENT.md)
-- 查看运行日志排查问题
-
----
-
-⭐ 如果这个项目对你有帮助，请给个 Star 支持！
