@@ -1,0 +1,27 @@
+name = "domain-spider"
+main = "src/worker.js"
+compatibility_date = "2024-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# 定时任务配置
+# 默认每 6 小时运行一次 (cron 语法: 分 时 日 月 周)
+[triggers]
+crons = ["0,1,2 */6 * * *"]
+
+# 环境变量 (不要提交真实的密钥到 git)
+# 在部署时使用 `wrangler secret put <KEY>` 设置敏感变量
+[vars]
+# TELEGRAM_BOT_TOKEN = ""
+# TELEGRAM_CHAT_ID = ""
+# RAPIDAPI_KEY = ""
+# CHECK_INTERVAL_HOURS = "6"
+
+# Service Binding (允许 Worker 内部调用自身)
+[[services]]
+binding = "SELF"
+service = "domain-spider"
+
+# KV Namespace Config
+[[kv_namespaces]]
+binding = "DOMAIN_CACHE"
+id = "ca24819d78da4138a9c76c3a59ba90ff"

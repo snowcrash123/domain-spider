@@ -1,0 +1,17 @@
+{
+  "name": "domain_spider",
+  "version": "1.0.0",
+  "description": "A domain spider tool for monitoring cryptocurrency project domains and checking their availability for registration",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "echo \"Build Complete.\" && exit 0"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cheerio": "^1.0.0-rc.12"
+  }
+}
